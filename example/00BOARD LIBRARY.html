@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>BOARD LIBRARY - 보드게임 추천</title>
+    <!-- 1. 초기화 -->
+    <style>
+        * { margin: 0; padding: 0; font-family: '맑은 고딕', 'Malgun Gothic', Gothic, sans-serif; }
+        a { text-decoration: none; }
+        li { list-style: none; }
+    </style>
+    <!-- 2. 페이지 구성 -->
+    <style>
+        body { width: 960px; margin: 0 auto; background: #E6E6E6; }
+        #page-wrapper { background: white; margin: 40px 0; padding: 10px 20px; border-radius: 5px; box-shadow: 0 2px 6px rgba(100,100,100,0.3); }
+    </style>
+    <!-- 3. 헤더 구성 -->
+    <style>
+        #main-header { padding: 40px 50px; }
+        .master-title { font-size: 30px; color: #181818; }
+        .master-description { font-size: 15px; font-weight: 500; color: #383838; }
+    </style>
+    <!-- 4. 내비게이션 및 풀다운 메뉴 구성 -->
+    <style>
+        #main-navigation { border-top: 1px solid #C8C8C8; border-bottom: 1px solid #C8C8C8; margin-bottom: 20px; height: 40px; }
+        .pull-left { float: left; }
+        .pull-right { float: right; }
+        .outer-menu-item { float: left; position: relative; }
+        .outer-menu-item:hover { background: black; color: white; }
+        .menu-title { display: block; height: 30px; line-height: 30px; text-align: center; padding: 5px 20px; }
+        .inner-menu { display: none; position: absolute; top: 40px; left: 0; width: 100%; background: white; box-shadow: 0 2px 6px rgba(5,5,5,0.9); z-index: 1000; text-align: center; }
+        .inner-menu-item > a { display: block; padding: 5px 10px; color: black; font-size: 13px; }
+        .inner-menu-item > a:hover { background: black; color: white; }
+    </style>
+    <!-- 5. 검색 양식 -->
+    <style>
+        .search-bar { height: 26px; padding: 7px; }
+        .input-search { display: block; float: left; background: #FFFFFF; border: 1px solid #CCCCCC; border-radius: 15px 0 0 15px; box-shadow: inset 0 1px 1px rgba(0,0,0,0.05); width: 120px; height: 24px; padding: 0 0 0 10px; font-size: 12px; color: #555555; }
+        .input-search:focus { border-color: rgba(82,168,236,0.8); outline: 0; }
+        .input-search-submit { float: left; width: 50px; height: 26px; border-radius: 0 15px 15px 0; border: 1px solid #CCCCCC; margin-left: -1px; cursor: pointer; }
+    </style>
+    <!-- 6. 본문 구성 -->
+    <style>
+        #content { overflow: hidden; }
+        #main-section { float: left; width: 710px; }
+        #main-aside { float: right; width: 200px; }
+        article { padding: 0 10px 20px 10px; border-bottom: 1px solid #C8C8C8; }
+        .article-header { padding: 20px 0; }
+        .article-title { font-size: 25px; font-weight: 500; padding-bottom: 10px; overflow-wrap: anywhere; }
+        .article-date { font-size: 13px; color: #666; }
+        .article-body { font-size: 14px; line-height: 1.8; overflow-wrap: anywhere; white-space: pre-wrap; }
+        .aside-list { padding: 10px 0 30px 0; }
+        .aside-list > h3 { font-size: 15px; font-weight: 600; }
+        .aside-list li a { margin-left: 8px; font-size: 13px; color: #6C6C6C; overflow-wrap: anywhere; }
+    </style>
+    <!-- 7. 보드게임 목록 및 글 등록 -->
+    <style>
+        #list-control { padding: 10px; border-bottom: 1px solid #C8C8C8; font-size: 14px; }
+        #genre-filter { padding: 5px; margin-right: 15px; }
+        .favorite-button, #register-button { padding: 6px 12px; border: 1px solid #AAA; border-radius: 4px; background: #F5F5F5; cursor: pointer; margin-top: 12px; }
+        .favorite-button.selected { background: #333; color: white; }
+        #empty-message { padding: 20px 10px; color: #666; display: none; }
+        #write-form { padding: 20px 10px; }
+        #write-form h2 { font-size: 20px; margin-bottom: 12px; }
+        #write-form label { display: block; font-size: 14px; margin-top: 10px; }
+        #write-form input, #write-form select, #write-form textarea { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #CCC; margin-top: 4px; }
+        #write-form textarea { height: 100px; resize: vertical; }
+        #description-count { margin-top: 4px; font-size: 13px; color: #666; text-align: right; }
+        #form-message { margin-top: 10px; font-size: 14px; color: #B00020; }
+        #main-footer { padding: 15px 10px; font-size: 13px; }
+        #main-footer a { color: #555; }
+    </style>
+    <script src="https://code.jquery.com/jquery-4.0.0.js"></script>
+    <script>
+        $(document).ready(function () {
+            // 교재의 기존 드롭다운 기능 유지 (추가 이벤트 개수에서는 제외)
+            $('.outer-menu-item').hover(function () {
+                $(this).find('.inner-menu').show();
+            }, function () {
+                $(this).find('.inner-menu').hide();
+            });
+
+            // 검색어와 장르 조건을 동시에 만족하는 글만 화면에 표시한다.
+            function filterGames() {
+                var keyword = $('.input-search').val().trim().toLowerCase();
+                var genre = $('#genre-filter').val();
+                var count = 0;
+                $('.game-item').each(function () {
+                    var name = $(this).find('.article-title').text().toLowerCase();
+                    var matched = name.indexOf(keyword) !== -1 && (genre === 'all' || $(this).attr('data-genre') === genre);
+                    $(this).toggle(matched);
+                    if (matched) { count++; }
+                });
+                $('#result-count').text(count);
+                $('#empty-message').toggle(count === 0);
+            }
+
+            // 이벤트 1: input / 선택자 .input-search
+            // 검색창에 입력하거나 지우면 이름이 일치하는 글만 표시되고 검색 결과 수가 변경된다.
+            $('.input-search').on('input', function () {
+                filterGames();
+            });
+
+            // 이벤트 2: change / 선택자 #genre-filter
+            // 장르 선택값이 바뀌면 해당 장르의 글만 표시된다. 전체 선택 시 장르 제한이 해제된다.
+            $('#genre-filter').on('change', function () {
+                filterGames();
+            });
+
+            // 이벤트 3: click / 선택자 #game-list 내부 .favorite-button
+            // 찜 버튼을 누르면 선택 상태, 버튼 문구, 전체 찜 개수가 변경된다.
+            // 다시 누르면 찜이 취소된다. 새로 등록한 글에도 적용되도록 이벤트를 위임한다.
+            $('#game-list').on('click', '.favorite-button', function () {
+                $(this).toggleClass('selected');
+                var selected = $(this).hasClass('selected');
+                $(this).text(selected ? '찜 취소' : '찜하기');
+                $(this).attr('aria-pressed', selected ? 'true' : 'false');
+                $('#favorite-count').text($('.favorite-button.selected').length);
+            });
+
+            // click 이벤트: 드롭다운과 사이드 메뉴의 장르 링크를 누르면 장르 선택값을 변경한다.
+            $('.genre-link').on('click', function (event) {
+                event.preventDefault();
+
+                if ($(this).attr('data-genre') === 'all') {
+                    $('.input-search').val('');
+                }
+
+                $('#genre-filter').val($(this).attr('data-genre')).trigger('change');
+            });
+
+            // 검색 버튼 또는 Enter 입력 시 페이지가 새로고침되지 않도록 한다.
+            $('#search-form').on('submit', function (event) {
+                event.preventDefault();
+                filterGames();
+            });
+
+            // input 이벤트: 소개 내용 입력 시 현재 글자 수를 표시한다.
+            $('#game-description').on('input', function () {
+                var count = $(this).val().trim().length;
+                $('#description-count').text(count + ' / 500자').css('color', count > 500 ? '#B00020' : '#666');
+            });
+
+            // 이벤트 4: submit / 선택자 #write-form
+            // 입력값을 검사하고 올바른 경우 새로운 보드게임 글을 목록 상단에 추가한다.
+            $('#write-form').on('submit', function (event) {
+                event.preventDefault();
+                var name = $('#game-name').val().trim();
+                var genre = $('#game-genre').val();
+                var players = $('#game-players').val().trim();
+                var description = $('#game-description').val().trim();
+                var message = '';
+                // 인원은 양의 정수 또는 작은 수부터 큰 수 순서의 범위만 허용 (예: 4, 2-4)
+                var range = players.split('-');
+                if (!name || !genre || !players || !description) {
+                    message = '모든 항목을 입력해 주세요.';
+                } else if (name.length > 50 || description.length > 500) {
+                    message = '이름은 50자, 소개는 500자 이내로 입력해 주세요.';
+                } else if (['전략', '추리', '파티'].indexOf(genre) === -1) {
+                    message = '올바른 장르를 선택해 주세요.';
+                } else if (!/^[1-9][0-9]{0,2}(-[1-9][0-9]{0,2})?$/.test(players) || (range.length === 2 && Number(range[0]) > Number(range[1]))) {
+                    message = '인원은 4 또는 2-4와 같은 형식으로 입력해 주세요.';
+                } else if ($('.article-title').filter(function () { return $(this).text().toLowerCase() === name.toLowerCase(); }).length > 0) {
+                    message = '이미 등록된 보드게임입니다.';
+                }
+                if (message) {
+                    $('#form-message').css('color', '#B00020').text(message);
+                    return;
+                }
+                // 사용자 입력은 .html()이 아닌 .text()로 넣어 HTML 코드가 실행되지 않도록 한다.
+                var article = $('<article>').addClass('game-item').attr('data-genre', genre);
+                var header = $('<div>').addClass('article-header');
+                header.append($('<h1>').addClass('article-title').text(name));
+                header.append($('<p>').addClass('article-date').text(genre + ' 게임 | ' + players + '명'));
+                article.append(header);
+                article.append($('<div>').addClass('article-body').text(description));
+                article.append($('<button type="button">').addClass('favorite-button').attr('aria-pressed', 'false').text('찜하기'));
+                $('#game-list').prepend(article);
+                // 등록 직후 새 글이 보이도록 검색과 장르 필터를 초기화한다.
+                $('.input-search').val('');
+                $('#genre-filter').val('all');
+                this.reset();
+                $('#game-description').trigger('input');
+                $('#form-message').css('color', '#246B32').text('보드게임 소개가 등록되었습니다.');
+                filterGames();
+            });
+            filterGames();
+        });
+    </script>
+</head>
+<body>
+    <div id="page-wrapper">
+        <!-- 헤더 -->
+        <header id="main-header">
+            <hgroup>
+                <h1 class="master-title">BOARD LIBRARY</h1>
+                <h2 class="master-description">함께 플레이할 보드게임을 찾아보세요.</h2>
+            </hgroup>
+        </header>
+        <!-- 내비게이션 -->
+        <nav id="main-navigation">
+            <div class="pull-left">
+                <ul class="outer-menu">
+                    <li class="outer-menu-item"><span class="menu-title">보드게임</span>
+                        <ul class="inner-menu">
+                            <li class="inner-menu-item"><a href="#game-list" class="genre-link" data-genre="all">전체 게임</a></li>
+                            <li class="inner-menu-item"><a href="#write-form">게임 등록</a></li>
+                        </ul>
+                    </li>
+                    <li class="outer-menu-item"><span class="menu-title">장르</span>
+                        <ul class="inner-menu">
+                            <li class="inner-menu-item"><a href="#game-list" class="genre-link" data-genre="전략">전략 게임</a></li>
+                            <li class="inner-menu-item"><a href="#game-list" class="genre-link" data-genre="추리">추리 게임</a></li>
+                            <li class="inner-menu-item"><a href="#game-list" class="genre-link" data-genre="파티">파티 게임</a></li>
+                        </ul>
+                    </li>
+                    <li class="outer-menu-item"><span class="menu-title">사이트 안내</span>
+                        <ul class="inner-menu">
+                            <li class="inner-menu-item"><a href="#list-control">게임 찾기</a></li>
+                            <li class="inner-menu-item"><a href="#favorites">찜 개수</a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+            <div class="pull-right"><div class="search-bar">
+                <form id="search-form">
+                    <input type="text" class="input-search" placeholder="게임 이름" aria-label="보드게임 이름 검색">
+                    <input type="submit" class="input-search-submit" value="검색">
+                </form>
+            </div></div>
+        </nav>
+        <!-- 본문 -->
+        <div id="content">
+            <section id="main-section">
+                <div id="list-control">
+                    <label for="genre-filter">장르</label>
+                    <select id="genre-filter">
+                        <option value="all">전체</option><option value="전략">전략</option><option value="추리">추리</option><option value="파티">파티</option>
+                    </select>
+                    검색 결과: <span id="result-count">6</span>개
+                </div>
+                <div id="game-list">
+                    <article class="game-item" data-genre="전략" id="splendor">
+                        <div class="article-header"><h1 class="article-title">스플렌더</h1><p class="article-date">전략 게임 | 2-4명</p></div>
+                        <div class="article-body">보석 토큰을 모아 개발 카드를 구매하고 명성 점수를 획득하는 게임입니다. 자원을 효율적으로 관리하고 상대방보다 먼저 승리 조건을 달성하세요.</div>
+                        <button type="button" class="favorite-button" aria-pressed="false">찜하기</button>
+                    </article>
+                    <article class="game-item" data-genre="전략" id="rummikub">
+                        <div class="article-header"><h1 class="article-title">루미큐브</h1><p class="article-date">전략 게임 | 2-4명</p></div>
+                        <div class="article-body">숫자 타일을 같은 숫자 또는 연속된 숫자의 조합으로 내려놓는 게임입니다. 기존 조합을 재배치해 자신의 타일을 먼저 모두 사용하면 승리합니다.</div>
+                        <button type="button" class="favorite-button" aria-pressed="false">찜하기</button>
+                    </article>
+                    <article class="game-item" data-genre="추리" id="clue">
+                        <div class="article-header"><h1 class="article-title">클루</h1><p class="article-date">추리 게임 | 2-6명 (판본에 따라 다름)</p></div>
+                        <div class="article-body">단서를 모아 사건의 범인, 범행 장소, 범행 도구를 추리하는 게임입니다. 다른 플레이어의 답변을 기록하며 정답 후보를 좁혀 나가세요.</div>
+                        <button type="button" class="favorite-button" aria-pressed="false">찜하기</button>
+                    </article>
+                    <article class="game-item" data-genre="추리" id="davinci">
+                        <div class="article-header"><h1 class="article-title">다빈치 코드</h1><p class="article-date">추리 게임 | 2-4명</p></div>
+                        <div class="article-body">공개된 숫자와 타일의 배열을 바탕으로 상대방의 숨겨진 숫자를 추리하는 게임입니다. 자신의 숫자를 지키면서 상대방의 숫자를 모두 알아내세요.</div>
+                        <button type="button" class="favorite-button" aria-pressed="false">찜하기</button>
+                    </article>
+                    <article class="game-item" data-genre="파티" id="dixit">
+                        <div class="article-header"><h1 class="article-title">딕싯</h1><p class="article-date">파티 게임 | 3-8명 (판본에 따라 다름)</p></div>
+                        <div class="article-body">그림 카드에 어울리는 힌트를 제시하고 다른 사람의 카드 중 정답을 찾는 게임입니다. 너무 쉽지도, 너무 어렵지도 않은 힌트를 만드는 것이 중요합니다.</div>
+                        <button type="button" class="favorite-button" aria-pressed="false">찜하기</button>
+                    </article>
+                    <article class="game-item" data-genre="파티" id="codenames">
+                        <div class="article-header"><h1 class="article-title">코드네임</h1><p class="article-date">파티 게임 | 2-8명 이상 (판본 및 규칙에 따라 다름)</p></div>
+                        <div class="article-body">두 팀으로 나뉘어 단어 힌트를 바탕으로 아군의 카드를 찾는 게임입니다. 여러 단어를 연결하는 힌트와 팀원 간의 소통이 중요합니다.</div>
+                        <button type="button" class="favorite-button" aria-pressed="false">찜하기</button>
+                    </article>
+                </div>
+                <p id="empty-message">조건에 맞는 보드게임이 없습니다.</p>
+                <!-- 보드게임 소개 글 등록 -->
+                <form id="write-form" novalidate>
+                    <h2>보드게임 소개 등록</h2>
+                    <label for="game-name">보드게임 이름</label><input id="game-name" type="text" placeholder="50자 이내">
+                    <label for="game-genre">장르</label><select id="game-genre"><option value="">선택하세요</option><option value="전략">전략</option><option value="추리">추리</option><option value="파티">파티</option></select>
+                    <label for="game-players">플레이 인원</label><input id="game-players" type="text" placeholder="예: 2-4">
+                    <label for="game-description">소개 내용</label><textarea id="game-description" placeholder="500자 이내"></textarea>
+                    <p id="description-count">0 / 500자</p>
+                    <button id="register-button" type="submit">등록</button>
+                    <p id="form-message" role="status"></p>
+                </form>
+            </section>
+            <!-- 본문 우측 영역 -->
+            <aside id="main-aside">
+                <div class="aside-list" id="favorites"><h3>나의 찜</h3><p>찜한 게임: <span id="favorite-count">0</span>개</p></div>
+                <div class="aside-list"><h3>카테고리</h3><ul>
+                    <li><a href="#game-list" class="genre-link" data-genre="all">전체 게임</a></li>
+                    <li><a href="#game-list" class="genre-link" data-genre="전략">전략 게임</a></li>
+                    <li><a href="#game-list" class="genre-link" data-genre="추리">추리 게임</a></li>
+                    <li><a href="#game-list" class="genre-link" data-genre="파티">파티 게임</a></li>
+                </ul></div>
+                <div class="aside-list"><h3>이용 안내</h3><p style="font-size:13px; line-height:1.8;">이름과 장르로 게임을 찾고 관심 있는 게임을 찜해 보세요. 목록에 없는 게임은 직접 등록할 수 있습니다.</p></div>
+            </aside>
+        </div>
+        <footer id="main-footer"><a href="#main-header">BOARD LIBRARY - 보드게임 추천 페이지</a></footer>
+    </div>
+</body>
+</html>
